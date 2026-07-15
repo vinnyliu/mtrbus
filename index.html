@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hong Kong MTR + Bus Real-Time Arrival</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #f9efe1;
+      --bg-bottom: #d6e4f5;
+      --card-bg: rgba(255, 255, 255, 0.78);
+      --ink: #0e2233;
+      --muted: #4b6275;
+      --brand: #005f73;
+      --brand-2: #0a9396;
+      --warn: #b54708;
+      --ok: #10703b;
+      --border: rgba(10, 46, 77, 0.18);
+      --shadow: 0 18px 50px rgba(17, 38, 58, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 10%, rgba(10, 147, 150, 0.22) 0, transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(181, 71, 8, 0.2) 0, transparent 35%),
+        linear-gradient(170deg, var(--bg-top), var(--bg-bottom));
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: fade-in 500ms ease-out;
+    }
+
+    .header {
+      padding: 22px 24px;
+      background: linear-gradient(120deg, rgba(0, 95, 115, 0.94), rgba(10, 147, 150, 0.88));
+      color: #fff;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .header-actions .field {
+      min-width: 170px;
+    }
+
+    .header-actions .field label {
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 1.6vw + 0.8rem, 1.9rem);
+      letter-spacing: 0.02em;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      opacity: 0.9;
+      font-size: 0.95rem;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .lang-toggle button {
+      min-height: 34px;
+      width: auto;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.88);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .lang-toggle button.active {
+      background: #fff;
+      color: var(--brand);
+    }
+
+    .content {
+      padding: 20px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .controls.mtr-controls {
+      grid-template-columns: 1.2fr 1.7fr auto;
+    }
+
+    .controls.bus-controls {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .controls.search-controls {
+      grid-template-columns: 1.1fr 1.8fr auto;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    select,
+    input,
+    button {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      font: inherit;
+    }
+
+    select,
+    input {
+      background: #fff;
+      color: var(--ink);
+    }
+
+    button {
+      border: none;
+      background: linear-gradient(130deg, var(--brand), var(--brand-2));
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    button:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .meta strong {
+      color: var(--ink);
+    }
+
+    .board {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .board-head {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1.1fr;
+      padding: 10px 12px;
+      background: #edf3f8;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #2f495d;
+    }
+
+    .rows {
+      display: grid;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1.1fr;
+      padding: 12px;
+      border-top: 1px solid #e6eef6;
+      align-items: center;
+      font-size: 0.94rem;
+      animation: rise 260ms ease-out;
+    }
+
+    .row small {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      background: #e9f4fa;
+      color: #0b4f70;
+      border: 1px solid #c9e1f2;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-weight: 700;
+    }
+
+    .status {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .status.ok {
+      color: var(--ok);
+      background: #e9f8ee;
+      border-color: #cbeed7;
+    }
+
+    .status.warn {
+      color: var(--warn);
+      background: #fff5ea;
+      border-color: #f2d5b4;
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .board-head,
+      .row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+
+      .board-head {
+        display: none;
+      }
+
+      .row {
+        border-top: 1px solid #dae7f3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="header-row">
+        <div>
+          <h1 id="mainTitle">Hong Kong Real-Time Arrival Board</h1>
+          <p id="mainSubtitle">Check live MTR and bus arrival times in one page.</p>
+        </div>
+
+        <div class="header-actions">
+          <div class="field">
+            <label for="refreshInterval" id="refreshLabel">Auto refresh</label>
+            <select id="refreshInterval" aria-label="Refresh interval">
+              <option value="10000">10 sec</option>
+              <option value="15000" selected>15 sec</option>
+              <option value="30000">30 sec</option>
+              <option value="60000">60 sec</option>
+            </select>
+          </div>
+
+          <div class="lang-toggle" role="group" aria-label="Language toggle">
+            <button id="langEnBtn" type="button" class="active" data-lang="en">EN</button>
+            <button id="langZhBtn" type="button" data-lang="zh">繁</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="controls mtr-controls">
+        <div class="field">
+          <label for="lineSelect">Line</label>
+          <select id="lineSelect" aria-label="MTR line"></select>
+        </div>
+
+        <div class="field">
+          <label for="stationSelect">Station</label>
+          <select id="stationSelect" aria-label="MTR station"></select>
+        </div>
+
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="loadBtn" type="button">Load Arrival Time</button>
+        </div>
+      </div>
+
+      <div class="meta">
+        <span>Selected: <strong id="selectedInfo">-</strong></span>
+        <span>Last updated: <strong id="lastUpdated">-</strong></span>
+      </div>
+
+      <div id="status" class="status warn">Pick a line and station, then click Load Arrival Time.</div>
+
+      <div class="board" aria-live="polite" aria-label="Arrival board">
+        <div class="board-head">
+          <span>Direction</span>
+          <span>Platform</span>
+          <span>ETA</span>
+          <span>Minutes</span>
+        </div>
+        <div id="rows" class="rows"></div>
+      </div>
+
+      <div id="busStatus" class="status warn">Loading bus routes...</div>
+
+      <div class="controls bus-controls">
+        <div class="field">
+          <label for="busProviderSelect" id="busProviderLabel">Bus operator</label>
+          <select id="busProviderSelect" aria-label="Bus operator">
+            <option value="kmb" selected>KMB</option>
+            <option value="ctb">Citybus (CTB)</option>
+            <option value="nwfb">NWFB (legacy)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="busRouteSelect" id="busRouteLabel">Bus route</label>
+          <select id="busRouteSelect" aria-label="Bus route"></select>
+        </div>
+
+        <div class="field">
+          <label for="busDirectionSelect" id="busDirectionLabel">Direction</label>
+          <select id="busDirectionSelect" aria-label="Bus direction"></select>
+        </div>
+
+        <div class="field">
+          <label for="busStopSelect" id="busStopLabel">Stop</label>
+          <select id="busStopSelect" aria-label="Bus stop"></select>
+        </div>
+      </div>
+
+      <div class="controls search-controls">
+        <div class="field">
+          <label for="busRouteSearch" id="busRouteSearchLabel">Search route</label>
+          <input id="busRouteSearch" type="text" placeholder="Type route number" aria-label="Search route" />
+        </div>
+
+        <div class="field">
+          <label for="busStopSearch" id="busStopSearchLabel">Search stop</label>
+          <input id="busStopSearch" type="text" placeholder="Type stop name" aria-label="Search stop" />
+        </div>
+
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="busLoadBtn" type="button">Load Bus ETA</button>
+        </div>
+      </div>
+
+      <div class="meta">
+        <span>Bus selected: <strong id="busSelectedInfo">-</strong></span>
+        <span>Bus last updated: <strong id="busLastUpdated">-</strong></span>
+      </div>
+
+      <div class="board" aria-live="polite" aria-label="Bus arrival board">
+        <div class="board-head">
+          <span>Route</span>
+          <span>Destination</span>
+          <span>ETA</span>
+          <span>Minutes</span>
+        </div>
+        <div id="busRows" class="rows"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const lineStationMap = {
+      AEL: {
+        name: "Airport Express",
+        stations: [
+          { code: "HOK", name: "Hong Kong" },
+          { code: "KOW", name: "Kowloon" },
+          { code: "TSY", name: "Tsing Yi" },
+          { code: "AIR", name: "Airport" },
+          { code: "AWE", name: "AsiaWorld-Expo" }
+        ]
+      },
+      TCL: {
+        name: "Tung Chung Line",
+        stations: [
+          { code: "HOK", name: "Hong Kong" },
+          { code: "KOW", name: "Kowloon" },
+          { code: "OLY", name: "Olympic" },
+          { code: "NAC", name: "Nam Cheong" },
+          { code: "LAK", name: "Lai King" },
+          { code: "TSY", name: "Tsing Yi" },
+          { code: "SUN", name: "Sunny Bay" },
+          { code: "TUC", name: "Tung Chung" }
+        ]
+      },
+      TML: {
+        name: "Tuen Ma Line",
+        stations: [
+          { code: "WKS", name: "Wu Kai Sha" },
+          { code: "MOS", name: "Ma On Shan" },
+          { code: "HEO", name: "Heng On" },
+          { code: "TSH", name: "Tai Shui Hang" },
+          { code: "SHM", name: "Shek Mun" },
+          { code: "CIO", name: "City One" },
+          { code: "STW", name: "Sha Tin Wai" },
+          { code: "CKT", name: "Che Kung Temple" },
+          { code: "TAW", name: "Tai Wai" },
+          { code: "HIK", name: "Hin Keng" },
+          { code: "DIA", name: "Diamond Hill" },
+          { code: "KAT", name: "Kai Tak" },
+          { code: "SUW", name: "Sung Wong Toi" },
+          { code: "TKW", name: "To Kwa Wan" },
+          { code: "HOM", name: "Ho Man Tin" },
+          { code: "HUH", name: "Hung Hom" },
+          { code: "ETS", name: "East Tsim Sha Tsui" },
+          { code: "AUS", name: "Austin" },
+          { code: "NAC", name: "Nam Cheong" },
+          { code: "MEF", name: "Mei Foo" },
+          { code: "TWW", name: "Tsuen Wan West" },
+          { code: "KSR", name: "Kam Sheung Road" },
+          { code: "YUL", name: "Yuen Long" },
+          { code: "LOP", name: "Long Ping" },
+          { code: "TIS", name: "Tin Shui Wai" },
+          { code: "SIH", name: "Siu Hong" },
+          { code: "TUM", name: "Tuen Mun" }
+        ]
+      },
+      TKL: {
+        name: "Tseung Kwan O Line",
+        stations: [
+          { code: "NOP", name: "North Point" },
+          { code: "QUB", name: "Quarry Bay" },
+          { code: "YAT", name: "Yau Tong" },
+          { code: "TIK", name: "Tiu Keng Leng" },
+          { code: "TKO", name: "Tseung Kwan O" },
+          { code: "LHP", name: "LOHAS Park" },
+          { code: "HAH", name: "Hang Hau" },
+          { code: "POA", name: "Po Lam" }
+        ]
+      },
+      ISL: {
+        name: "Island Line",
+        stations: [
+          { code: "KET", name: "Kennedy Town" },
+          { code: "HKU", name: "HKU" },
+          { code: "SYP", name: "Sai Ying Pun" },
+          { code: "SHW", name: "Sheung Wan" },
+          { code: "CEN", name: "Central" },
+          { code: "ADM", name: "Admiralty" },
+          { code: "WAC", name: "Wan Chai" },
+          { code: "CAB", name: "Causeway Bay" },
+          { code: "TIH", name: "Tin Hau" },
+          { code: "FOH", name: "Fortress Hill" },
+          { code: "NOP", name: "North Point" },
+          { code: "QUB", name: "Quarry Bay" },
+          { code: "TAK", name: "Tai Koo" },
+          { code: "SWH", name: "Sai Wan Ho" },
+          { code: "SKW", name: "Shau Kei Wan" },
+          { code: "HFC", name: "Heng Fa Chuen" },
+          { code: "CHW", name: "Chai Wan" }
+        ]
+      },
+      KTL: {
+        name: "Kwun Tong Line",
+        stations: [
+          { code: "WHA", name: "Whampoa" },
+          { code: "HOM", name: "Ho Man Tin" },
+          { code: "HUH", name: "Hung Hom" },
+          { code: "YMT", name: "Yau Ma Tei" },
+          { code: "MOK", name: "Mong Kok" },
+          { code: "PRE", name: "Prince Edward" },
+          { code: "SKM", name: "Shek Kip Mei" },
+          { code: "KOT", name: "Kowloon Tong" },
+          { code: "LOF", name: "Lok Fu" },
+          { code: "WTS", name: "Wong Tai Sin" },
+          { code: "DIH", name: "Diamond Hill" },
+          { code: "CHH", name: "Choi Hung" },
+          { code: "KOB", name: "Kowloon Bay" },
+          { code: "NTK", name: "Ngau Tau Kok" },
+          { code: "KWT", name: "Kwun Tong" },
+          { code: "LAT", name: "Lam Tin" },
+          { code: "YAT", name: "Yau Tong" },
+          { code: "TIK", name: "Tiu Keng Leng" }
+        ]
+      },
+      TWL: {
+        name: "Tsuen Wan Line",
+        stations: [
+          { code: "CEN", name: "Central" },
+          { code: "ADM", name: "Admiralty" },
+          { code: "TST", name: "Tsim Sha Tsui" },
+          { code: "JOR", name: "Jordan" },
+          { code: "YMT", name: "Yau Ma Tei" },
+          { code: "MOK", name: "Mong Kok" },
+          { code: "PRE", name: "Prince Edward" },
+          { code: "SSP", name: "Sham Shui Po" },
+          { code: "CSW", name: "Cheung Sha Wan" },
+          { code: "LCK", name: "Lai Chi Kok" },
+          { code: "MEF", name: "Mei Foo" },
+          { code: "LAK", name: "Lai King" },
+          { code: "KWF", name: "Kwai Fong" },
+          { code: "KWH", name: "Kwai Hing" },
+          { code: "TWH", name: "Tai Wo Hau" },
+          { code: "TSW", name: "Tsuen Wan" }
+        ]
+      },
+      SIL: {
+        name: "South Island Line",
+        stations: [
+          { code: "ADM", name: "Admiralty" },
+          { code: "OCP", name: "Ocean Park" },
+          { code: "WCH", name: "Wong Chuk Hang" },
+          { code: "LET", name: "Lei Tung" },
+          { code: "SOH", name: "South Horizons" }
+        ]
+      },
+      DRL: {
+        name: "Disneyland Resort Line",
+        stations: [
+          { code: "SUN", name: "Sunny Bay" },
+          { code: "DIS", name: "Disneyland Resort" }
+        ]
+      }
+    };
+
+    const lineNameMap = {
+      AEL: { en: "Airport Express", zh: "機場快綫" },
+      TCL: { en: "Tung Chung Line", zh: "東涌綫" },
+      TML: { en: "Tuen Ma Line", zh: "屯馬綫" },
+      TKL: { en: "Tseung Kwan O Line", zh: "將軍澳綫" },
+      ISL: { en: "Island Line", zh: "港島綫" },
+      KTL: { en: "Kwun Tong Line", zh: "觀塘綫" },
+      TWL: { en: "Tsuen Wan Line", zh: "荃灣綫" },
+      SIL: { en: "South Island Line", zh: "南港島綫" },
+      DRL: { en: "Disneyland Resort Line", zh: "迪士尼綫" }
+    };
+
+    const stationZhMap = {
+      HOK: "香港",
+      KOW: "九龍",
+      TSY: "青衣",
+      AIR: "機場",
+      AWE: "博覽館",
+      OLY: "奧運",
+      NAC: "南昌",
+      LAK: "荔景",
+      SUN: "欣澳",
+      TUC: "東涌",
+      WKS: "烏溪沙",
+      MOS: "馬鞍山",
+      HEO: "恆安",
+      TSH: "大水坑",
+      SHM: "石門",
+      CIO: "第一城",
+      STW: "沙田圍",
+      CKT: "車公廟",
+      TAW: "大圍",
+      HIK: "顯徑",
+      DIA: "鑽石山",
+      KAT: "啟德",
+      SUW: "宋皇臺",
+      TKW: "土瓜灣",
+      HOM: "何文田",
+      HUH: "紅磡",
+      ETS: "尖東",
+      AUS: "柯士甸",
+      MEF: "美孚",
+      TWW: "荃灣西",
+      KSR: "錦上路",
+      YUL: "元朗",
+      LOP: "朗屏",
+      TIS: "天水圍",
+      SIH: "兆康",
+      TUM: "屯門",
+      NOP: "北角",
+      QUB: "鰂魚涌",
+      YAT: "油塘",
+      TIK: "調景嶺",
+      TKO: "將軍澳",
+      LHP: "康城",
+      HAH: "坑口",
+      POA: "寶琳",
+      KET: "堅尼地城",
+      HKU: "香港大學",
+      SYP: "西營盤",
+      SHW: "上環",
+      CEN: "中環",
+      ADM: "金鐘",
+      WAC: "灣仔",
+      CAB: "銅鑼灣",
+      TIH: "天后",
+      FOH: "炮台山",
+      TAK: "太古",
+      SWH: "西灣河",
+      SKW: "筲箕灣",
+      HFC: "杏花邨",
+      CHW: "柴灣",
+      WHA: "黃埔",
+      YMT: "油麻地",
+      MOK: "旺角",
+      PRE: "太子",
+      SKM: "石硤尾",
+      KOT: "九龍塘",
+      LOF: "樂富",
+      WTS: "黃大仙",
+      DIH: "鑽石山",
+      CHH: "彩虹",
+      KOB: "九龍灣",
+      NTK: "牛頭角",
+      KWT: "觀塘",
+      LAT: "藍田",
+      TST: "尖沙咀",
+      JOR: "佐敦",
+      SSP: "深水埗",
+      CSW: "長沙灣",
+      LCK: "荔枝角",
+      KWF: "葵芳",
+      KWH: "葵興",
+      TWH: "大窩口",
+      TSW: "荃灣",
+      OCP: "海洋公園",
+      WCH: "黃竹坑",
+      LET: "利東",
+      SOH: "海怡半島",
+      DIS: "迪士尼"
+    };
+
+    const i18n = {
+      en: {
+        title: "Hong Kong Real-Time Arrival Board",
+        subtitle: "Check live MTR and bus arrival times in one page.",
+        loadArrival: "Load Arrival Time",
+        loadBusEta: "Load Bus ETA",
+        selectedPrefix: "Selected",
+        lastUpdated: "Last updated",
+        direction: "Direction",
+        platform: "Platform",
+        eta: "ETA",
+        minutes: "Minutes",
+        route: "Route",
+        destination: "Destination",
+        busSelected: "Bus selected",
+        busLastUpdated: "Bus last updated",
+        busKmb: "KMB",
+        busCtb: "Citybus (CTB)",
+        busNwfb: "NWFB (legacy)",
+        outbound: "Outbound",
+        inbound: "Inbound",
+        serviceType: "Service type",
+        toward: "Toward",
+        upbound: "upbound",
+        downbound: "downbound",
+        unknownDestination: "Unknown destination",
+        routeSearchPlaceholder: "Type route number",
+        stopSearchPlaceholder: "Type stop name"
+      },
+      zh: {
+        title: "香港即時到站看板",
+        subtitle: "同一頁面查看港鐵與巴士即時到站。",
+        loadArrival: "載入港鐵到站",
+        loadBusEta: "載入巴士到站",
+        selectedPrefix: "已選擇",
+        lastUpdated: "更新時間",
+        direction: "方向",
+        platform: "月臺",
+        eta: "到站時間",
+        minutes: "分鐘",
+        route: "路線",
+        destination: "目的地",
+        busSelected: "巴士選擇",
+        busLastUpdated: "巴士更新時間",
+        busKmb: "九巴",
+        busCtb: "城巴",
+        busNwfb: "新巴（舊）",
+        outbound: "去程",
+        inbound: "回程",
+        serviceType: "服務類別",
+        toward: "往",
+        upbound: "上行",
+        downbound: "下行",
+        unknownDestination: "未知目的地",
+        routeSearchPlaceholder: "輸入路線編號",
+        stopSearchPlaceholder: "輸入站名"
+      }
+    };
+
+    const lineSelect = document.getElementById("lineSelect");
+    const stationSelect = document.getElementById("stationSelect");
+    const intervalSelect = document.getElementById("refreshInterval");
+    const loadBtn = document.getElementById("loadBtn");
+    const langEnBtn = document.getElementById("langEnBtn");
+    const langZhBtn = document.getElementById("langZhBtn");
+    const rowsEl = document.getElementById("rows");
+    const statusEl = document.getElementById("status");
+    const selectedInfoEl = document.getElementById("selectedInfo");
+    const lastUpdatedEl = document.getElementById("lastUpdated");
+    const busProviderSelect = document.getElementById("busProviderSelect");
+    const busRouteSelect = document.getElementById("busRouteSelect");
+    const busDirectionSelect = document.getElementById("busDirectionSelect");
+    const busStopSelect = document.getElementById("busStopSelect");
+    const busRouteSearch = document.getElementById("busRouteSearch");
+    const busStopSearch = document.getElementById("busStopSearch");
+    const busLoadBtn = document.getElementById("busLoadBtn");
+    const busStatusEl = document.getElementById("busStatus");
+    const busRowsEl = document.getElementById("busRows");
+    const busSelectedInfoEl = document.getElementById("busSelectedInfo");
+    const busLastUpdatedEl = document.getElementById("busLastUpdated");
+    const mainTitleEl = document.getElementById("mainTitle");
+    const mainSubtitleEl = document.getElementById("mainSubtitle");
+    const busProviderLabelEl = document.getElementById("busProviderLabel");
+    const busRouteLabelEl = document.getElementById("busRouteLabel");
+    const busDirectionLabelEl = document.getElementById("busDirectionLabel");
+    const busStopLabelEl = document.getElementById("busStopLabel");
+    const busRouteSearchLabelEl = document.getElementById("busRouteSearchLabel");
+    const busStopSearchLabelEl = document.getElementById("busStopSearchLabel");
+
+    let refreshTimer = null;
+    let currentLang = "en";
+    let busInitialized = false;
+    const kmbRouteVariantMap = {};
+    const kmbStopCache = {};
+    const citybusStopCache = {};
+    let currentRouteOptions = [];
+    let currentStopOptions = [];
+
+    function t(key) {
+      return i18n[currentLang][key] || key;
+    }
+
+    function getDisplayStationName(code, enName) {
+      const zhName = stationZhMap[code] || enName;
+      return currentLang === "zh" ? zhName : enName;
+    }
+
+    function applyLanguageToStaticUi() {
+      mainTitleEl.textContent = t("title");
+      mainSubtitleEl.textContent = t("subtitle");
+      loadBtn.textContent = t("loadArrival");
+      busLoadBtn.textContent = t("loadBusEta");
+      document.getElementById("refreshLabel").textContent = currentLang === "zh" ? "自動更新" : "Auto refresh";
+      busProviderLabelEl.textContent = currentLang === "zh" ? "巴士營辦商" : "Bus operator";
+      busRouteLabelEl.textContent = currentLang === "zh" ? "巴士路線" : "Bus route";
+      busDirectionLabelEl.textContent = t("direction");
+      busStopLabelEl.textContent = currentLang === "zh" ? "站點" : "Stop";
+      busRouteSearchLabelEl.textContent = currentLang === "zh" ? "搜尋路線" : "Search route";
+      busStopSearchLabelEl.textContent = currentLang === "zh" ? "搜尋站點" : "Search stop";
+      busRouteSearch.placeholder = t("routeSearchPlaceholder");
+      busStopSearch.placeholder = t("stopSearchPlaceholder");
+      busProviderSelect.innerHTML = `
+        <option value="kmb" ${busProviderSelect.value === "kmb" ? "selected" : ""}>${t("busKmb")}</option>
+        <option value="ctb" ${busProviderSelect.value === "ctb" ? "selected" : ""}>${t("busCtb")}</option>
+        <option value="nwfb" ${busProviderSelect.value === "nwfb" ? "selected" : ""}>${t("busNwfb")}</option>
+      `;
+
+      langEnBtn.classList.toggle("active", currentLang === "en");
+      langZhBtn.classList.toggle("active", currentLang === "zh");
+
+      const boardHeads = document.querySelectorAll(".board-head");
+      if (boardHeads[0]) {
+        boardHeads[0].children[0].textContent = t("direction");
+        boardHeads[0].children[1].textContent = t("platform");
+        boardHeads[0].children[2].textContent = t("eta");
+        boardHeads[0].children[3].textContent = t("minutes");
+      }
+      if (boardHeads[1]) {
+        boardHeads[1].children[0].textContent = t("route");
+        boardHeads[1].children[1].textContent = t("destination");
+        boardHeads[1].children[2].textContent = t("eta");
+        boardHeads[1].children[3].textContent = t("minutes");
+      }
+    }
+
+    const defaultMtrLine = "TKL";
+    const defaultMtrStation = "LHP";
+
+    function getStationNameByCode(line, code) {
+      const station = lineStationMap[line]?.stations.find((item) => item.code === code);
+      return station ? station.name : code;
+    }
+
+    function setupLineOptions() {
+      const lines = Object.keys(lineStationMap);
+      lineSelect.innerHTML = lines
+        .map((lineCode) => {
+          const lineName = lineNameMap[lineCode]?.[currentLang] || lineStationMap[lineCode].name;
+          return `<option value="${lineCode}">${lineCode} - ${lineName}</option>`;
+        })
+        .join("");
+
+      populateStations();
+    }
+
+    function populateStations() {
+      const selectedLine = lineSelect.value;
+      const stations = lineStationMap[selectedLine].stations;
+
+      stationSelect.innerHTML = stations
+        .map((station) => `<option value="${station.code}">${getDisplayStationName(station.code, station.name)} (${station.code})</option>`)
+        .join("");
+    }
+
+    function getCurrentMtrSelectionText() {
+      const selectedLine = lineSelect.value;
+      const selectedStation = stationSelect.value;
+      const lineName = lineNameMap[selectedLine]?.[currentLang] || lineStationMap[selectedLine].name;
+      const stationName = getDisplayStationName(selectedStation, getStationNameByCode(selectedLine, selectedStation));
+      return `${selectedLine} (${lineName}) - ${stationName} (${selectedStation})`;
+    }
+
+    function setDefaultMtrSelection() {
+      lineSelect.value = defaultMtrLine;
+      populateStations();
+      stationSelect.value = defaultMtrStation;
+    }
+
+    function getDirectionLabel(lineCode, entry, directionKey) {
+      const destinationCode = entry.dest || "";
+      const destinationEn = destinationCode ? getStationNameByCode(lineCode, destinationCode) : t("unknownDestination");
+      const destinationName = destinationCode ? getDisplayStationName(destinationCode, destinationEn) : destinationEn;
+      const directionText = directionKey === "UP" ? t("upbound") : directionKey === "DOWN" ? t("downbound") : "-";
+      return `${t("toward")} ${destinationName} (${directionText})`;
+    }
+
+    function formatIsoTime(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) {
+        return "-";
+      }
+
+      return date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function clearRows() {
+      rowsEl.innerHTML = "";
+    }
+
+    function showStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`;
+    }
+
+    function renderRows(allRows) {
+      if (!allRows.length) {
+        clearRows();
+        showStatus("No upcoming train data returned for this station right now.", "warn");
+        return;
+      }
+
+      rowsEl.innerHTML = allRows
+        .map((item) => {
+          const mins = item.ttnt !== "" ? `${item.ttnt} min` : "-";
+          const platform = item.plat || "-";
+          const etaTime = formatIsoTime(item.time);
+
+          return `
+            <div class="row">
+              <span><span class="badge">${item.direction}</span></span>
+              <span>${platform}</span>
+              <span>${etaTime}</span>
+              <span>${mins}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      showStatus("Live data loaded successfully.", "ok");
+    }
+
+    async function loadArrival() {
+      const line = lineSelect.value;
+      const station = stationSelect.value;
+
+      selectedInfoEl.textContent = getCurrentMtrSelectionText();
+
+      const endpoint = `https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${line}&sta=${station}`;
+
+      showStatus("Loading latest arrival data...", "warn");
+
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const payload = await response.json();
+        if (payload.status !== 1 || !payload.data) {
+          throw new Error(payload.message || "API returned no data");
+        }
+
+        const groupedKeys = Object.keys(payload.data);
+        const rendered = [];
+
+        groupedKeys.forEach((key) => {
+          const group = payload.data[key] || {};
+
+          ["UP", "DOWN"].forEach((directionKey) => {
+            const list = Array.isArray(group[directionKey]) ? group[directionKey] : [];
+            list.forEach((entry) => {
+              rendered.push({
+                direction: getDirectionLabel(line, entry, directionKey),
+                ttnt: entry.ttnt || "",
+                plat: entry.plat || "",
+                time: entry.time || ""
+              });
+            });
+          });
+        });
+
+        renderRows(rendered);
+        lastUpdatedEl.textContent = new Date().toLocaleTimeString();
+      } catch (error) {
+        clearRows();
+        showStatus(`Unable to fetch live data: ${error.message}`, "warn");
+        lastUpdatedEl.textContent = "-";
+      }
+    }
+
+    function resetRefreshTimer() {
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+      }
+
+      const intervalMs = Number(intervalSelect.value);
+      refreshTimer = setInterval(() => {
+        loadArrival();
+        loadBusEta();
+      }, intervalMs);
+    }
+
+    function showBusStatus(message, type) {
+      busStatusEl.textContent = message;
+      busStatusEl.className = `status ${type}`;
+    }
+
+    function clearBusRows() {
+      busRowsEl.innerHTML = "";
+    }
+
+    function formatBusEtaRow(route, destination, isoTime) {
+      const etaText = formatIsoTime(isoTime);
+      const etaMs = new Date(isoTime).getTime();
+      const mins = Number.isNaN(etaMs) ? "-" : Math.max(0, Math.round((etaMs - Date.now()) / 60000));
+      return {
+        route,
+        destination,
+        etaText,
+        mins: mins === "-" ? "-" : `${mins} ${t("minutes")}`
+      };
+    }
+
+    async function getStopName(provider, stopId) {
+      if (provider === "kmb") {
+        if (kmbStopCache[stopId]) {
+          return kmbStopCache[stopId];
+        }
+        const resp = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop/${stopId}`);
+        if (!resp.ok) {
+          return { en: stopId, zh: stopId };
+        }
+        const data = await resp.json();
+        const nameObj = {
+          en: data?.data?.name_en || stopId,
+          zh: data?.data?.name_tc || data?.data?.name_en || stopId
+        };
+        kmbStopCache[stopId] = nameObj;
+        return nameObj;
+      }
+
+      if (citybusStopCache[stopId]) {
+        return citybusStopCache[stopId];
+      }
+      const resp = await fetch(`https://rt.data.gov.hk/v2/transport/citybus/stop/${stopId}`);
+      if (!resp.ok) {
+        return { en: stopId, zh: stopId };
+      }
+      const data = await resp.json();
+      const nameObj = {
+        en: data?.data?.name_en || stopId,
+        zh: data?.data?.name_tc || data?.data?.name_en || stopId
+      };
+      citybusStopCache[stopId] = nameObj;
+      return nameObj;
+    }
+
+    function renderRouteOptions(options) {
+      const previous = busRouteSelect.value;
+      busRouteSelect.innerHTML = options
+        .map((item) => `<option value="${item.route}">${item.route}</option>`)
+        .join("");
+
+      if (previous && options.some((item) => item.route === previous)) {
+        busRouteSelect.value = previous;
+      }
+    }
+
+    function renderStopOptions(options) {
+      const previous = busStopSelect.value;
+      busStopSelect.innerHTML = options
+        .map((item) => `<option value="${item.id}">${item.seq}. ${item.name}</option>`)
+        .join("");
+
+      if (previous && options.some((item) => item.id === previous)) {
+        busStopSelect.value = previous;
+      }
+    }
+
+    function getStopSearchText(item) {
+      return `${item.seq} ${item.id} ${item.nameEn} ${item.nameZh}`.toLowerCase();
+    }
+
+    function syncBusStopSelectionFromSearch() {
+      const keyword = busStopSearch.value.trim().toLowerCase();
+      const filtered = keyword
+        ? currentStopOptions.filter((item) => getStopSearchText(item).includes(keyword))
+        : currentStopOptions;
+
+      renderStopOptions(filtered);
+
+      if (!keyword || !filtered.length) {
+        return;
+      }
+
+      const exactBySeq = filtered.find((item) => String(item.seq) === keyword);
+      const exactById = filtered.find((item) => item.id.toLowerCase() === keyword);
+      const exactByName = filtered.find((item) => item.nameEn.toLowerCase() === keyword || item.nameZh.toLowerCase() === keyword);
+      const match = exactBySeq || exactById || exactByName || filtered[0];
+
+      if (match) {
+        busStopSelect.value = match.id;
+        loadBusEta();
+      }
+    }
+
+    async function setupBusRoutes() {
+      showBusStatus("Loading bus routes...", "warn");
+      busRouteSearch.value = "";
+      currentRouteOptions = [];
+
+      try {
+        const provider = busProviderSelect.value;
+
+        if (provider === "kmb") {
+          const routeResp = await fetch("https://data.etabus.gov.hk/v1/transport/kmb/route/");
+          if (!routeResp.ok) {
+            throw new Error(`HTTP ${routeResp.status}`);
+          }
+
+          const routeData = await routeResp.json();
+          const routeList = Array.isArray(routeData.data) ? routeData.data : [];
+          Object.keys(kmbRouteVariantMap).forEach((key) => delete kmbRouteVariantMap[key]);
+
+          routeList.forEach((item) => {
+            const route = item.route;
+            if (!kmbRouteVariantMap[route]) {
+              kmbRouteVariantMap[route] = [];
+            }
+
+            const exists = kmbRouteVariantMap[route].some(
+              (v) => v.bound === item.bound && String(v.service_type) === String(item.service_type)
+            );
+
+            if (!exists) {
+              kmbRouteVariantMap[route].push({
+                bound: item.bound,
+                service_type: String(item.service_type),
+                orig_en: item.orig_en,
+                orig_tc: item.orig_tc,
+                dest_en: item.dest_en,
+                dest_tc: item.dest_tc
+              });
+            }
+          });
+
+          currentRouteOptions = Object.keys(kmbRouteVariantMap)
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+            .map((route) => ({ route }));
+        } else {
+          const co = provider === "ctb" ? "CTB" : "NWFB";
+          const routeResp = await fetch(`https://rt.data.gov.hk/v2/transport/citybus/route/${co}`);
+          if (!routeResp.ok) {
+            throw new Error(`HTTP ${routeResp.status}`);
+          }
+          const routeData = await routeResp.json();
+          const routeList = Array.isArray(routeData.data) ? routeData.data : [];
+          const routeSet = [...new Set(routeList.map((item) => item.route))]
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          currentRouteOptions = routeSet.map((route) => ({ route }));
+        }
+
+        renderRouteOptions(currentRouteOptions);
+
+        if (!currentRouteOptions.length) {
+          showBusStatus(provider === "nwfb" ? "No NWFB routes available in API data." : "No bus routes available.", "warn");
+          busDirectionSelect.innerHTML = "";
+          busStopSelect.innerHTML = "";
+          clearBusRows();
+          return;
+        }
+
+        if (provider === "ctb" && currentRouteOptions.some((item) => item.route === "790")) {
+          busRouteSelect.value = "790";
+        }
+
+        await populateBusDirectionAndServiceType();
+
+        if (!busInitialized && provider === "ctb" && busRouteSelect.value === "790" && [...busDirectionSelect.options].some((opt) => opt.value === "O")) {
+          busDirectionSelect.value = "O";
+          await populateBusDirectionAndServiceType();
+        }
+
+        await populateBusStops();
+        await loadBusEta();
+        busInitialized = true;
+      } catch (error) {
+        showBusStatus(`Unable to load bus route list: ${error.message}`, "warn");
+      }
+    }
+
+    async function populateBusDirectionAndServiceType() {
+      const route = busRouteSelect.value;
+      const provider = busProviderSelect.value;
+      const previousDirection = busDirectionSelect.value;
+
+      if (provider === "kmb") {
+        const variants = kmbRouteVariantMap[route] || [];
+        const bounds = [...new Set(variants.map((item) => item.bound))];
+        busDirectionSelect.innerHTML = bounds
+          .map((bound) => {
+            const text = bound === "O" ? t("outbound") : bound === "I" ? t("inbound") : bound;
+            return `<option value="${bound}">${text}</option>`;
+          })
+          .join("");
+
+        if (previousDirection && [...busDirectionSelect.options].some((opt) => opt.value === previousDirection)) {
+          busDirectionSelect.value = previousDirection;
+        }
+
+      } else {
+        busDirectionSelect.innerHTML = `
+          <option value="O">${t("outbound")}</option>
+          <option value="I">${t("inbound")}</option>
+        `;
+        if (previousDirection && [...busDirectionSelect.options].some((opt) => opt.value === previousDirection)) {
+          busDirectionSelect.value = previousDirection;
+        }
+      }
+    }
+
+    async function populateBusStops() {
+      busStopSearch.value = "";
+      const route = busRouteSelect.value;
+      const bound = busDirectionSelect.value;
+      const provider = busProviderSelect.value;
+      const directionKey = bound === "O" ? "outbound" : "inbound";
+
+      showBusStatus("Loading bus stops...", "warn");
+
+      try {
+        const stopResp = provider === "kmb"
+          ? await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${directionKey}/1`)
+          : await fetch(
+            `https://rt.data.gov.hk/v2/transport/citybus/route-stop/${provider === "ctb" ? "CTB" : "NWFB"}/${route}/${directionKey}`
+          );
+        if (!stopResp.ok) {
+          throw new Error(`HTTP ${stopResp.status}`);
+        }
+
+        const stopData = await stopResp.json();
+        const stopList = Array.isArray(stopData.data) ? stopData.data : [];
+
+        const names = await Promise.all(
+          stopList.map(async (item) => {
+            const stopNameObj = await getStopName(provider, item.stop);
+            return {
+              id: item.stop,
+              name: currentLang === "zh" ? stopNameObj.zh : stopNameObj.en,
+              nameEn: stopNameObj.en,
+              nameZh: stopNameObj.zh,
+              seq: item.seq
+            };
+          })
+        );
+        currentStopOptions = names;
+        renderStopOptions(currentStopOptions);
+
+        if (provider === "ctb" && route === "790") {
+          const stop6 = currentStopOptions.find((item) => String(item.seq) === "6");
+          if (stop6) {
+            busStopSelect.value = stop6.id;
+          }
+        }
+
+        if (!names.length) {
+          showBusStatus("No stops returned for this route and direction.", "warn");
+          clearBusRows();
+          return;
+        }
+
+        showBusStatus("Bus stop list loaded.", "ok");
+      } catch (error) {
+        showBusStatus(`Unable to load stop list: ${error.message}`, "warn");
+      }
+    }
+
+    async function loadBusEta() {
+      const provider = busProviderSelect.value;
+      const route = busRouteSelect.value;
+      const bound = busDirectionSelect.value;
+      const stopId = busStopSelect.value;
+
+      if (!route || !bound || !stopId) {
+        return;
+      }
+
+      showBusStatus("Loading bus ETA...", "warn");
+
+      try {
+        const stopName = await getStopName(provider, stopId);
+        const directionText = bound === "O" ? t("outbound") : t("inbound");
+        const stopLabel = currentLang === "zh" ? stopName.zh : stopName.en;
+        busSelectedInfoEl.textContent =
+          currentLang === "zh"
+            ? `路線 ${route} / ${directionText} / 站點: ${stopLabel}`
+            : `Route ${route} / ${directionText} / Stop: ${stopLabel}`;
+
+        const etaResp = provider === "kmb"
+          ? await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stopId}/${route}/1`)
+          : await fetch(`https://rt.data.gov.hk/v2/transport/citybus/eta/${provider === "ctb" ? "CTB" : "NWFB"}/${stopId}/${route}`);
+        if (!etaResp.ok) {
+          throw new Error(`HTTP ${etaResp.status}`);
+        }
+
+        const etaData = await etaResp.json();
+        const all = Array.isArray(etaData.data) ? etaData.data : [];
+
+        const filtered = all
+          .filter((item) => item.eta && item.route === route)
+          .filter((item) => provider !== "kmb" || String(item.service_type) === "1")
+          .filter((item) => {
+            if (bound === "O") {
+              return item.dir === "O";
+            }
+            if (bound === "I") {
+              return item.dir === "I";
+            }
+            return true;
+          })
+          .slice(0, 4)
+          .map((item) => {
+            const destination = currentLang === "zh"
+              ? (item.dest_tc || item.dest_en || "-")
+              : (item.dest_en || item.dest_tc || "-");
+            return formatBusEtaRow(item.route, destination, item.eta);
+          });
+
+        if (!filtered.length) {
+          clearBusRows();
+          showBusStatus("No upcoming bus data for this stop right now.", "warn");
+          busLastUpdatedEl.textContent = new Date().toLocaleTimeString();
+          return;
+        }
+
+        busRowsEl.innerHTML = filtered
+          .map((item) => {
+            return `
+              <div class="row">
+                <span><span class="badge">${item.route}</span></span>
+                <span>${item.destination}</span>
+                <span>${item.etaText}</span>
+                <span>${item.mins}</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        showBusStatus("Live bus ETA loaded successfully.", "ok");
+        busLastUpdatedEl.textContent = new Date().toLocaleTimeString();
+      } catch (error) {
+        clearBusRows();
+        showBusStatus(`Unable to fetch bus ETA: ${error.message}`, "warn");
+        busLastUpdatedEl.textContent = "-";
+      }
+    }
+
+    lineSelect.addEventListener("change", () => {
+      populateStations();
+      loadArrival();
+    });
+
+    stationSelect.addEventListener("change", loadArrival);
+
+    intervalSelect.addEventListener("change", () => {
+      resetRefreshTimer();
+      loadArrival();
+      loadBusEta();
+    });
+
+    loadBtn.addEventListener("click", loadArrival);
+
+    langEnBtn.addEventListener("click", async () => {
+      const selectedLine = lineSelect.value;
+      const selectedStation = stationSelect.value;
+      currentLang = "en";
+      applyLanguageToStaticUi();
+      setupLineOptions();
+      lineSelect.value = selectedLine;
+      populateStations();
+      stationSelect.value = selectedStation;
+      await loadArrival();
+      await populateBusDirectionAndServiceType();
+      await populateBusStops();
+      await loadBusEta();
+    });
+
+    langZhBtn.addEventListener("click", async () => {
+      const selectedLine = lineSelect.value;
+      const selectedStation = stationSelect.value;
+      currentLang = "zh";
+      applyLanguageToStaticUi();
+      setupLineOptions();
+      lineSelect.value = selectedLine;
+      populateStations();
+      stationSelect.value = selectedStation;
+      await loadArrival();
+      await populateBusDirectionAndServiceType();
+      await populateBusStops();
+      await loadBusEta();
+    });
+
+    busProviderSelect.addEventListener("change", async () => {
+      await setupBusRoutes();
+    });
+
+    busRouteSelect.addEventListener("change", async () => {
+      await populateBusDirectionAndServiceType();
+      await populateBusStops();
+      await loadBusEta();
+    });
+
+    busDirectionSelect.addEventListener("change", async () => {
+      await populateBusDirectionAndServiceType();
+      await populateBusStops();
+      await loadBusEta();
+    });
+
+    busStopSelect.addEventListener("change", loadBusEta);
+
+    busRouteSearch.addEventListener("input", () => {
+      const keyword = busRouteSearch.value.trim().toLowerCase();
+      const filtered = keyword
+        ? currentRouteOptions.filter((item) => item.route.toLowerCase().includes(keyword))
+        : currentRouteOptions;
+      renderRouteOptions(filtered);
+    });
+
+    busStopSearch.addEventListener("input", () => {
+      syncBusStopSelectionFromSearch();
+    });
+
+    busLoadBtn.addEventListener("click", loadBusEta);
+
+    applyLanguageToStaticUi();
+    setupLineOptions();
+    setDefaultMtrSelection();
+    busProviderSelect.value = "ctb";
+    loadArrival();
+    setupBusRoutes();
+    resetRefreshTimer();
+  </script>
+</body>
+</html>
